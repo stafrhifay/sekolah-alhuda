@@ -162,8 +162,16 @@
   const DLAPI = {
     save: async ({ filename, data }) => {
       const ext = (String(filename).split('.').pop() || '').toLowerCase();
-      const body = ext === 'csv' ? '\ufeff' + data : data;
-      const url = URL.createObjectURL(new Blob([body], { type: (ext === 'json' ? 'application/json' : 'text/csv') + ';charset=utf-8' }));
+      let body = ext === 'csv' ? '\ufeff' + data : data;
+      let type = ext === 'json' ? 'application/json' : 'text/csv';
+      if (ext === 'pdf' && typeof data === 'string' && data.startsWith('__PDF_BASE64__:')) {
+        const binary = atob(data.slice('__PDF_BASE64__:'.length));
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        body = bytes;
+        type = 'application/pdf';
+      }
+      const url = URL.createObjectURL(new Blob([body], { type }));
       const a = document.createElement('a'); a.href = url; a.download = filename;
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);

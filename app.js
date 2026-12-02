@@ -1266,6 +1266,34 @@
     }
   })();
   async function saveFile(filename, data) {
+    if (filename.toLowerCase().endsWith(".pdf")) {
+      let blob = null;
+      if (data instanceof Blob) blob = data;
+      else if (data instanceof ArrayBuffer) blob = new Blob([data], { type: "application/pdf" });
+      else if (data instanceof Uint8Array) blob = new Blob([data], { type: "application/pdf" });
+
+      if (blob) {
+        if (DL) {
+          const bytes = new Uint8Array(await blob.arrayBuffer());
+          let binary = "";
+          const chunk = 8192;
+          for (let i = 0; i < bytes.length; i += chunk)
+            binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+          data = "__PDF_BASE64__:" + btoa(binary);
+        } else {
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          toast("Berkas " + filename + " disimpan.");
+          return true;
+        }
+      }
+    }
     if (DL) {
       try {
         await DL.save({ filename, data });
@@ -1275,6 +1303,23 @@
         if (e && e.code === "declined") {
           toast("Unduhan dibatalkan.");
           return false;
+        }
+        if (filename.toLowerCase().endsWith(".pdf") && typeof data === "string" &&
+            data.startsWith("__PDF_BASE64__:")) {
+          const binary = atob(data.slice("__PDF_BASE64__:".length));
+          const bytes = new Uint8Array(binary.length);
+          for (let i = 0; i < binary.length; i++)
+            bytes[i] = binary.charCodeAt(i);
+          const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 5000);
+          toast("Berkas " + filename + " disimpan.");
+          return true;
         }
       }
     }
@@ -1402,6 +1447,57 @@
     return v;
   }
 
+  function makeTablePdf(title, headers, rows) {
+    if (!window.jspdf || !window.jspdf.jsPDF)
+      throw new Error("Pustaka PDF belum berhasil dimuat.");
+    const { jsPDF } = window.jspdf;
+    const orientation = headers.length > 6 ? "landscape" : "portrait";
+    const doc = new jsPDF({ orientation, unit: "pt", format: "a4" });
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 36;
+    const usable = pageWidth - margin * 2;
+    const colWidth = usable / headers.length;
+    let y = margin;
+
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(14);
+    const titleLines = doc.splitTextToSize(String(title), usable);
+    doc.text(titleLines, margin, y);
+    y += titleLines.length * 17 + 12;
+
+    const drawRow = (values, header) => {
+      doc.setFont("helvetica", header ? "bold" : "normal");
+      doc.setFontSize(header ? 8 : 7.5);
+      const wrapped = values.map((v, i) =>
+        doc.splitTextToSize(String(v == null ? "" : v), colWidth - 8),
+      );
+      const lineCount = Math.max(...wrapped.map((a) => a.length), 1);
+      const rowHeight = Math.max(24, lineCount * 9 + 10);
+      if (y + rowHeight > pageHeight - margin) {
+        doc.addPage();
+        y = margin;
+      }
+      if (header) doc.setFillColor(223, 240, 234);
+      else if (drawRow.alt) doc.setFillColor(247, 249, 246);
+      else doc.setFillColor(255, 255, 255);
+      drawRow.alt = !drawRow.alt;
+      doc.rect(margin, y, usable, rowHeight, "F");
+      values.forEach((v, i) => {
+        const x = margin + i * colWidth;
+        doc.setDrawColor(219, 226, 220);
+        doc.rect(x, y, colWidth, rowHeight);
+        doc.text(wrapped[i], x + 4, y + 12);
+      });
+      y += rowHeight;
+    };
+    drawRow.alt = false;
+    drawRow(headers, true);
+    rows.forEach((row) => drawRow(row, false));
+    doc.setProperties({ title: String(title), creator: "SMP IT Al Huda" });
+    return doc.output("arraybuffer");
+  }
+
   /* ---------- Ekspor generik ---------- */
   function exportDialog(E, filtered, all) {
     const hasSens = E.fields.some((f) => f.sens);
@@ -1412,6 +1508,7 @@
         value: "csv",
         text: "CSV (dibuka di Excel dan Google Sheets)",
       }),
+      h("option", { value: "pdf", text: "PDF (dokumen siap cetak)" }),
       h("option", { value: "json", text: "JSON (cadangan data)" }),
     );
     const scopeSel = h(
@@ -1473,6 +1570,20 @@
                     ),
                   ),
                 );
+              } else if (fmtSel.value === "pdf") {
+                name = "data-" + E.key + "-" + today() + ".pdf";
+                const headers = E.fields.map((f) => f.label);
+                const pdfRows = rows.map((r) =>
+                  E.fields.map((f) =>
+                    masked && f.sens && r[f.k] ? "***" : cellText(E, f, r),
+                  ),
+                );
+                try {
+                  data = makeTablePdf("Ekspor " + E.title, headers, pdfRows);
+                } catch (e) {
+                  toast(e.message || "PDF tidak dapat dibuat.");
+                  return;
+                }
               } else {
                 name = "data-" + E.key + "-" + today() + ".json";
                 data = JSON.stringify(
@@ -1511,9 +1622,39 @@
       toast("Tidak ada data untuk diekspor.");
       return;
     }
-    logAct("ekspor", title + " · " + rows.length + " baris");
-    save();
-    await saveFile(filename + "-" + today() + ".csv", toCSV(headers, rows));
+    const fmtSel = h("select", { id: "table-ex-fmt" },
+      h("option", { value: "csv", text: "CSV (dibuka di Excel dan Google Sheets)" }),
+      h("option", { value: "pdf", text: "PDF (dokumen siap cetak)" }),
+    );
+    const m = modal("Ekspor " + title,
+      h("div", { style: "display:flex;flex-direction:column;gap:12px" },
+        h("label", { class: "fld" }, h("span", { text: "Format" }), fmtSel),
+        h("div", { class: "row end" },
+          h("button", {
+            class: "btn primary",
+            type: "button",
+            text: "Unduh",
+            onclick: async () => {
+              logAct("ekspor", title + " · " + rows.length + " baris");
+              save();
+              const base = filename + "-" + today();
+              if (fmtSel.value === "pdf") {
+                try {
+                  const pdf = makeTablePdf(title, headers, rows);
+                  await saveFile(base + ".pdf", pdf);
+                } catch (e) {
+                  toast(e.message || "PDF tidak dapat dibuat.");
+                  return;
+                }
+              } else {
+                await saveFile(base + ".csv", toCSV(headers, rows));
+              }
+              m.close();
+            },
+          }),
+        ),
+      ),
+    );
   }
 
   /* ---------- Impor generik ---------- */
