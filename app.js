@@ -1269,8 +1269,10 @@
     if (filename.toLowerCase().endsWith(".pdf")) {
       let blob = null;
       if (data instanceof Blob) blob = data;
-      else if (data instanceof ArrayBuffer) blob = new Blob([data], { type: "application/pdf" });
-      else if (data instanceof Uint8Array) blob = new Blob([data], { type: "application/pdf" });
+      else if (data instanceof ArrayBuffer)
+        blob = new Blob([data], { type: "application/pdf" });
+      else if (data instanceof Uint8Array)
+        blob = new Blob([data], { type: "application/pdf" });
 
       if (blob) {
         if (DL) {
@@ -1304,13 +1306,18 @@
           toast("Unduhan dibatalkan.");
           return false;
         }
-        if (filename.toLowerCase().endsWith(".pdf") && typeof data === "string" &&
-            data.startsWith("__PDF_BASE64__:")) {
+        if (
+          filename.toLowerCase().endsWith(".pdf") &&
+          typeof data === "string" &&
+          data.startsWith("__PDF_BASE64__:")
+        ) {
           const binary = atob(data.slice("__PDF_BASE64__:".length));
           const bytes = new Uint8Array(binary.length);
           for (let i = 0; i < binary.length; i++)
             bytes[i] = binary.charCodeAt(i);
-          const url = URL.createObjectURL(new Blob([bytes], { type: "application/pdf" }));
+          const url = URL.createObjectURL(
+            new Blob([bytes], { type: "application/pdf" }),
+          );
           const a = document.createElement("a");
           a.href = url;
           a.download = filename;
@@ -1622,14 +1629,24 @@
       toast("Tidak ada data untuk diekspor.");
       return;
     }
-    const fmtSel = h("select", { id: "table-ex-fmt" },
-      h("option", { value: "csv", text: "CSV (dibuka di Excel dan Google Sheets)" }),
+    const fmtSel = h(
+      "select",
+      { id: "table-ex-fmt" },
+      h("option", {
+        value: "csv",
+        text: "CSV (dibuka di Excel dan Google Sheets)",
+      }),
       h("option", { value: "pdf", text: "PDF (dokumen siap cetak)" }),
     );
-    const m = modal("Ekspor " + title,
-      h("div", { style: "display:flex;flex-direction:column;gap:12px" },
+    const m = modal(
+      "Ekspor " + title,
+      h(
+        "div",
+        { style: "display:flex;flex-direction:column;gap:12px" },
         h("label", { class: "fld" }, h("span", { text: "Format" }), fmtSel),
-        h("div", { class: "row end" },
+        h(
+          "div",
+          { class: "row end" },
           h("button", {
             class: "btn primary",
             type: "button",
@@ -6678,7 +6695,7 @@
               "div",
               {},
               h("b", { text: "SMP IT Al Huda" }),
-              h("span", { text: "Sistem data sekolah" }),
+              h("span", { text: "Sistem Informasi Akademik Sekolah" }),
             ),
           ),
           h(
@@ -7037,7 +7054,7 @@
         "div",
         {},
         h("b", { text: "SMP IT Al Huda" }),
-        h("span", { text: "Sistem data sekolah" }),
+        h("span", { text: "Sistem Informasi Akademik Sekolah" }),
       ),
     );
     let body;
