@@ -2,7 +2,7 @@
 (function () {
   const box = document.getElementById('login');
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const BRAND = '<div class="brand"><img class="logo" src="logo.png" alt="" onerror="this.style.display=\'none\'"><div><b>SMP IT Al Huda</b><span>Sistem data sekolah</span></div></div>';
+  const BRAND = '<div class="brand"><img class="logo" src="logo.png?v=2" alt="Logo SMPIT Al-Huda" width="44" height="44"><div><b>SMP IT Al Huda</b><span>Sistem data sekolah</span></div></div>';
 
   function fatal(msg) {
     box.innerHTML = '<div class="auth gut"><div class="card">' + BRAND + '<div class="note bad">' + esc(msg) + '</div></div></div>';
