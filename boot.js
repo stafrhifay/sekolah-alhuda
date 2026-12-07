@@ -46,7 +46,7 @@
       (reg ? "Daftar akun" : "Masuk") +
       "</h2>" +
       (reg
-        ? '<p class="small muted">Akun pertama yang terdaftar menjadi Administrator. Akun berikutnya perlu disetujui Administrator sebelum bisa memakai data.</p>'
+        ? '<p class="small muted">Akun pertama yang terdaftar menjadi Administrator. Pendaftaran akun berikutnya memakai email yang harus sudah tercatat pada profil Pendidik dan perlu disetujui Administrator.</p>'
         : "") +
       '<form id="lf" novalidate style="display:flex;flex-direction:column;gap:12px">' +
       (reg
@@ -125,6 +125,8 @@
         fail(
           /email_not_registered_as_educator/i.test(m)
             ? "Email belum terdaftar pada data Pendidik. Hubungi administrator sekolah."
+            : reg && /database error saving new user/i.test(m)
+              ? "Pendaftaran ditolak. Akun selain administrator pertama harus memakai email yang tercatat pada Data Pendidik. Jika email sudah cocok, minta administrator memeriksa skema Supabase."
             : /invalid login/i.test(m)
               ? "Email atau kata sandi salah."
               : /already|registered/i.test(m)
