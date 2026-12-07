@@ -30,10 +30,30 @@ create table if not exists public.docs (
 create or replace function public.handle_new_user() returns trigger
 language plpgsql security definer set search_path = public as $$
 begin
+  if exists (select 1 from public.profiles)
+     and not exists (
+       select 1
+       from public.docs
+       where col = 't_guru'
+         and lower(trim(data->>'email')) = lower(trim(new.email))
+     ) then
+    raise exception 'email_not_registered_as_educator';
+  end if;
+
   insert into public.profiles (id, name, email, is_owner)
   values (
     new.id,
-    coalesce(nullif(new.raw_user_meta_data->>'name',''), split_part(new.email,'@',1)),
+    coalesce(
+      (
+        select data->>'nama'
+        from public.docs
+        where col = 't_guru'
+          and lower(trim(data->>'email')) = lower(trim(new.email))
+        limit 1
+      ),
+      nullif(new.raw_user_meta_data->>'name',''),
+      split_part(new.email,'@',1)
+    ),
     new.email,
     not exists (select 1 from public.profiles)
   );
@@ -44,13 +64,49 @@ drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
   for each row execute function public.handle_new_user();
 
+create or replace function public.handle_user_email_change() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if lower(trim(new.email)) <> lower(trim(old.email))
+     and not exists (
+       select 1
+       from public.profiles
+       where id = new.id and is_owner
+     )
+     and not exists (
+       select 1
+       from public.docs
+       where col = 't_guru'
+         and lower(trim(data->>'email')) = lower(trim(new.email))
+     ) then
+    raise exception 'email_not_registered_as_educator';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists on_auth_user_email_change on auth.users;
+create trigger on_auth_user_email_change before update of email on auth.users
+  for each row execute function public.handle_user_email_change();
+
 -- 3) Peran dan hak tulis ------------------------------------------------
 create or replace function public.my_role() returns text
 language sql stable security definer set search_path = public as $$
   select r from (
     select case
       when exists (select 1 from public.profiles p where p.id = auth.uid() and p.is_owner) then 'admin'
-      else (select d.data->>'role' from public.docs d where d.col = 'users' and d.id = auth.uid()::text)
+      else (
+        select d.data->>'role'
+        from public.docs d
+        where d.col = 'users'
+          and d.id = auth.uid()::text
+          and exists (
+            select 1
+            from public.docs g
+            join auth.users u on u.id = auth.uid()
+            where g.col = 't_guru'
+              and lower(trim(g.data->>'email')) = lower(trim(u.email))
+          )
+      )
     end as r
   ) x
   where r in ('admin','kurikulum','kesiswaan','sarpras','guru')

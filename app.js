@@ -7082,7 +7082,7 @@
           text:
             "Halo" +
             (MYNAME ? ", " + MYNAME : "") +
-            ". Akun Anda belum memiliki peran di aplikasi ini. Kirim permintaan akses, lalu administrator sekolah akan memilihkan peran Anda (misalnya Guru). Halaman ini terbuka otomatis setelah disetujui.",
+            ". Email akun Anda harus sama dengan email pada profil Pendidik. Pastikan profil tersebut sudah ada, lalu kirim permintaan akses agar administrator sekolah dapat memilihkan peran Anda (misalnya Guru). Halaman ini terbuka otomatis setelah disetujui.",
         }),
         MYREQ
           ? h("div", {

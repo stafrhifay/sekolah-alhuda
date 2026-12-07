@@ -123,13 +123,15 @@
       } catch (e) {
         const m = String((e && e.message) || "");
         fail(
-          /invalid login/i.test(m)
-            ? "Email atau kata sandi salah."
-            : /already|registered/i.test(m)
-              ? "Email ini sudah terdaftar. Silakan masuk."
-              : /confirm/i.test(m)
-                ? "Email belum dikonfirmasi. Cek kotak masuk Anda."
-                : "Terjadi kesalahan: " + m,
+          /email_not_registered_as_educator/i.test(m)
+            ? "Email belum terdaftar pada data Pendidik. Hubungi administrator sekolah."
+            : /invalid login/i.test(m)
+              ? "Email atau kata sandi salah."
+              : /already|registered/i.test(m)
+                ? "Email ini sudah terdaftar. Silakan masuk."
+                : /confirm/i.test(m)
+                  ? "Email belum dikonfirmasi. Cek kotak masuk Anda."
+                  : "Terjadi kesalahan: " + m,
         );
       }
     };

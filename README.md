@@ -16,12 +16,12 @@ Hak akses per peran ditegakkan di database lewat Row Level Security, bukan hanya
 | `logo.png` | Taruh logo sekolah di sini (opsional) |
 
 ## Langkah singkat
-1. Buat proyek di supabase.com, jalankan `supabase/schema.sql` di SQL Editor.
+1. Buat proyek di supabase.com, jalankan `supabase/schema.sql` di SQL Editor. Jika proyek sudah ada, jalankan ulang berkas ini untuk menerapkan aturan terbaru.
 2. Isi `config.js` dengan Project URL dan anon key (Project Settings > API).
 3. Upload ke GitHub, import ke vercel.com (Framework: Other, tanpa build command).
 4. Tambahkan domain Vercel ke Supabase: Authentication > URL Configuration.
-5. Buka situs, daftar. Pendaftar pertama otomatis menjadi Administrator.
-6. Bagikan tautan ke guru. Guru daftar, tekan "Minta akses", Administrator memilihkan peran di Pengaturan.
+5. Buka situs dan daftarkan akun Administrator pertama. Pendaftar pertama otomatis menjadi Administrator.
+6. Tambahkan profil pendidik beserta emailnya di aplikasi. Pendidik lain mendaftar memakai email yang sama dan kata sandi pilihannya, lalu tekan "Minta akses"; Administrator memilihkan peran di Pengaturan.
 
 ## Uji lokal
 ```
